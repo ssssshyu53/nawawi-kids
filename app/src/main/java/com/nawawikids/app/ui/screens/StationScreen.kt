@@ -378,11 +378,7 @@ fun StationScreen(
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
                     val activeCaptionWord = hadith.words.getOrNull(audioState.activeWordIndex)?.t
-                        ?: hadith.authorNote.firstOrNull {
-                            audioState.isPlaying &&
-                                audioState.currentSec >= it.s &&
-                                audioState.currentSec <= it.e + 0.12
-                        }?.t
+                        ?: hadith.authorNote.getOrNull(audioState.activeAuthorNoteIndex)?.t
                     StickyHadithAudioBar(
                         hadithTitle = hadith.title,
                         audioState = audioState,

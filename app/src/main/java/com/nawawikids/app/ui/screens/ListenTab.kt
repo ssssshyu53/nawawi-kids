@@ -193,7 +193,7 @@ fun ListenTab(
                     ) {
                         indexedWords.forEach { (idx, word) ->
                             val isActive = idx == audioState.activeWordIndex
-                            val isSpoken = audioState.activeWordIndex > -1 && idx < audioState.activeWordIndex
+                            val isSpoken = !isActive && audioState.lastSpokenWordIndex >= idx
                             val bg = when {
                                 isActive -> StorybookColors.ActiveWordBg
                                 isSpoken -> StorybookColors.TealSoft
@@ -355,7 +355,8 @@ private fun AuthorCommentaryListenCard(
 ) {
     val groupedNoteParagraphs = remember(authorNoteWords) {
         authorNoteWords
-            .groupBy { it.p }
+            .withIndex()
+            .groupBy { it.value.p }
             .toSortedMap()
     }
     val noteFontSp = (fontSize.spSize - 2f).coerceAtLeast(18f)
@@ -427,17 +428,17 @@ private fun AuthorCommentaryListenCard(
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                groupedNoteParagraphs.forEach { (_, words) ->
+                groupedNoteParagraphs.forEach { (_, indexedWords) ->
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        words.forEach { word ->
-                            val isActive = (audioState.isPlaying || audioState.currentSec > 0.0) &&
-                                audioState.currentSec >= word.s &&
-                                audioState.currentSec <= word.e + 0.12
-                            val isSpoken = audioState.currentSec > word.e + 0.12
+                        indexedWords.forEach { (idx, word) ->
+                            val isActive = idx == audioState.activeAuthorNoteIndex
+                            val isSpoken = !isActive &&
+                                (audioState.isPlaying || audioState.currentSec > 0.0) &&
+                                audioState.currentSec > word.e
                             val bg = when {
                                 isActive -> if (StorybookColors.isDarkMode) StorybookColors.VioletMain.copy(alpha = 0.45f) else Color(0xFFDDD6FE)
                                 isSpoken -> StorybookColors.VioletBorder.copy(alpha = 0.25f)

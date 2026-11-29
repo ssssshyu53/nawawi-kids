@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.PlaybackParams
+import android.os.Build
 import com.nawawikids.app.model.Hadith
 import com.nawawikids.app.model.WordTiming
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,8 @@ data class AudioPlaybackState(
     val currentSec: Double = 0.0,
     val durationSec: Double = 0.0,
     val activeWordIndex: Int = -1,
+    val lastSpokenWordIndex: Int = -1,
+    val activeAuthorNoteIndex: Int = -1,
     val activeParagraphIndex: Int = -1,
     val isHeaderActive: Boolean = false,
     val speed: Float = 1.0f,
@@ -53,6 +56,15 @@ class HadithAudioController(
 
     private val _state = MutableStateFlow(AudioPlaybackState())
     val state: StateFlow<AudioPlaybackState> = _state.asStateFlow()
+
+    private fun seekExact(player: MediaPlayer, ms: Long) {
+        val safeMs = ms.coerceAtLeast(0L)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            player.seekTo(safeMs, MediaPlayer.SEEK_CLOSEST)
+        } else {
+            player.seekTo(safeMs.toInt())
+        }
+    }
 
     fun loadHadith(hadith: Hadith) {
         if (currentHadith?.id == hadith.id && mediaPlayer != null) return
@@ -94,6 +106,8 @@ class HadithAudioController(
                     currentSec = 0.0,
                     durationSec = dur,
                     activeWordIndex = -1,
+                    lastSpokenWordIndex = -1,
+                    activeAuthorNoteIndex = -1,
                     activeParagraphIndex = -1,
                     isHeaderActive = false,
                     repeatParagraphIndex = null
@@ -107,6 +121,8 @@ class HadithAudioController(
                     currentSec = 0.0,
                     durationSec = hadith.duration,
                     activeWordIndex = -1,
+                    lastSpokenWordIndex = -1,
+                    activeAuthorNoteIndex = -1,
                     activeParagraphIndex = -1,
                     repeatParagraphIndex = null
                 )
@@ -135,10 +151,18 @@ class HadithAudioController(
         val player = mediaPlayer ?: return
         sliceStopSec = null
         _state.update { it.copy(repeatParagraphIndex = null) }
-        player.seekTo(0)
+        seekExact(player, 0L)
         applySpeedInternal(player, speedOptions[speedIdx])
         player.start()
-        _state.update { it.copy(isPlaying = true, currentSec = 0.0) }
+        _state.update {
+            it.copy(
+                isPlaying = true,
+                currentSec = 0.0,
+                activeWordIndex = -1,
+                lastSpokenWordIndex = -1,
+                activeAuthorNoteIndex = -1
+            )
+        }
         startSyncLoop()
     }
 
@@ -157,13 +181,15 @@ class HadithAudioController(
     fun stopAndReset() {
         pause()
         try {
-            mediaPlayer?.seekTo(0)
+            mediaPlayer?.let { seekExact(it, 0L) }
         } catch (_: Exception) {
         }
         _state.update {
             it.copy(
                 currentSec = 0.0,
                 activeWordIndex = -1,
+                lastSpokenWordIndex = -1,
+                activeAuthorNoteIndex = -1,
                 activeParagraphIndex = -1,
                 isHeaderActive = false,
                 repeatParagraphIndex = null
@@ -175,7 +201,7 @@ class HadithAudioController(
         val player = mediaPlayer ?: return
         sliceStopSec = null
         val clamped = sec.coerceIn(0.0, _state.value.durationSec.coerceAtLeast(0.1))
-        player.seekTo((clamped * 1000.0).toInt())
+        seekExact(player, (clamped * 1000.0).toLong())
         updateWordHighlightAt(clamped, isPlayingNow = playImmediately || player.isPlaying)
         if (playImmediately && !player.isPlaying) {
             applySpeedInternal(player, speedOptions[speedIdx])
@@ -254,14 +280,15 @@ class HadithAudioController(
      */
     fun playSlice(startSec: Double, endSec: Double) {
         val player = mediaPlayer ?: return
-        val safeStart = max(0.0, startSec - 0.08)
-        val safeEnd = max(safeStart + 0.45, endSec + 0.14)
+        val safeStart = max(0.0, startSec - 0.06)
+        val safeEnd = max(safeStart + 0.42, endSec + 0.12)
         sliceStopSec = safeEnd
         _state.update { it.copy(repeatParagraphIndex = null) }
-        player.seekTo((safeStart * 1000.0).toInt())
+        seekExact(player, (safeStart * 1000.0).toLong())
         applySpeedInternal(player, speedOptions[speedIdx])
         player.start()
-        _state.update { it.copy(isPlaying = true, currentSec = safeStart) }
+        updateWordHighlightAt(safeStart, isPlayingNow = true)
+        _state.update { it.copy(isPlaying = true) }
         startSyncLoop()
     }
 
@@ -310,18 +337,18 @@ class HadithAudioController(
         val repP = cur.repeatParagraphIndex
         if (repP != null) {
             val start = paragraphRanges[repP]?.first ?: 0.0
-            player.seekTo((start * 1000.0).toInt())
+            seekExact(player, (start * 1000.0).toLong())
             player.start()
             return
         }
         if (cur.loopMode == 999) {
-            player.seekTo(0)
+            seekExact(player, 0L)
             player.start()
             return
         }
         if (cur.loopMode == 3 && cur.loopRemaining > 1) {
             _state.update { it.copy(loopRemaining = it.loopRemaining - 1) }
-            player.seekTo(0)
+            seekExact(player, 0L)
             player.start()
             return
         }
@@ -330,6 +357,8 @@ class HadithAudioController(
             it.copy(
                 isPlaying = false,
                 activeWordIndex = -1,
+                lastSpokenWordIndex = -1,
+                activeAuthorNoteIndex = -1,
                 isHeaderActive = false,
                 loopRemaining = if (cur.loopMode == 3) 3 else 0
             )
@@ -360,15 +389,15 @@ class HadithAudioController(
                 if (repP != null) {
                     val range = paragraphRanges[repP]
                     if (range != null && t >= range.second) {
-                        player.seekTo((range.first * 1000.0).toInt())
+                        seekExact(player, (range.first * 1000.0).toLong())
                         updateWordHighlightAt(range.first, isPlayingNow = true)
-                        delay(32L)
+                        delay(16L)
                         continue
                     }
                 }
 
                 updateWordHighlightAt(t, isPlayingNow = true)
-                delay(32L)
+                delay(16L)
             }
         }
     }
@@ -379,12 +408,17 @@ class HadithAudioController(
         val hdrEnd = h.hdrTime.getOrNull(1) ?: 1.5
         val headerActive = isPlayingNow && t >= max(0.0, hdrStart - 0.08) && t <= hdrEnd + 0.12
 
-        val activeIdx = findWordIndexBinary(h.words, t)
+        val idleAtZero = !isPlayingNow && t <= 0.0
+        val activeIdx = if (idleAtZero) -1 else findWordIndexBinary(h.words, t)
+        val lastSpokenIdx = if (idleAtZero) -1 else findLastSpokenIndex(h.words, t)
+        val activeAuthorIdx = if (idleAtZero) -1 else findWordIndexBinary(h.authorNote, t)
         val activePara = h.words.getOrNull(activeIdx)?.p ?: _state.value.activeParagraphIndex
         _state.update {
             it.copy(
                 currentSec = t,
                 activeWordIndex = activeIdx,
+                lastSpokenWordIndex = lastSpokenIdx,
+                activeAuthorNoteIndex = activeAuthorIdx,
                 activeParagraphIndex = activePara,
                 isHeaderActive = headerActive
             )
@@ -408,10 +442,31 @@ class HadithAudioController(
                 break
             }
         }
-        if (found == -1 && hi >= 0 && t - words[hi].e < 0.35) {
-            found = hi
+        if (found == -1 && hi >= 0) {
+            val afterPrev = t - words[hi].e
+            val nextStart = words.getOrNull(hi + 1)?.s
+            if (afterPrev in 0.0..0.14 && (nextStart == null || t < nextStart)) {
+                found = hi
+            }
         }
         return found
+    }
+
+    private fun findLastSpokenIndex(words: List<WordTiming>, t: Double): Int {
+        if (words.isEmpty() || t < words.first().s) return -1
+        var lo = 0
+        var hi = words.size - 1
+        var ans = -1
+        while (lo <= hi) {
+            val mid = (lo + hi) ushr 1
+            if (words[mid].s <= t) {
+                ans = mid
+                lo = mid + 1
+            } else {
+                hi = mid - 1
+            }
+        }
+        return ans
     }
 
     private fun releasePlayer() {
