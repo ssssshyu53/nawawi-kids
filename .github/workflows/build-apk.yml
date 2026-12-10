@@ -278,3 +278,42 @@ jobs:
             cat dist/SHA256SUMS.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  package-php:
+    name: Package PHP Web Version (algohari.com)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Assemble standalone PHP package with all assets
+        run: |
+          set -e
+          rm -rf build-php-dist SunnahKids-PHP-algohari.zip
+          mkdir -p build-php-dist/assets/covers
+
+          # Copy PHP app files
+          cp -r web-php/. build-php-dist/
+
+          # Bundle all media, audio, posters, coloring pages, fonts, certificates & JSON datasets
+          cp -r app/src/main/assets/. build-php-dist/assets/
+
+          # Bundle book covers & icon
+          cp app/src/main/res/drawable/img_book_mojam_1796881614846.jpg build-php-dist/assets/covers/mojam.jpg
+          cp app/src/main/res/drawable/img_book_nawawi_1796881613011.jpg build-php-dist/assets/covers/nawawi.jpg
+          cp app/src/main/res/drawable/img_book_umdah_1796881616259.jpg build-php-dist/assets/covers/umdah.jpg
+          cp app/src/main/res/drawable/img_book_riyad_1796881616736.jpg build-php-dist/assets/covers/riyad.jpg
+          cp app/src/main/res/drawable/img_book_jawami_1796881618233.jpg build-php-dist/assets/covers/jawami.jpg
+          cp app/src/main/res/drawable/ic_baraem_app_icon.png build-php-dist/assets/covers/icon.png
+
+          (cd build-php-dist && zip -rq ../SunnahKids-PHP-algohari.zip .)
+          ls -lh SunnahKids-PHP-algohari.zip
+
+      - name: Upload PHP Package Artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: SunnahKids-PHP-algohari-b${{ github.run_number }}
+          path: SunnahKids-PHP-algohari.zip
+          retention-days: 30
+          if-no-files-found: error
