@@ -38,23 +38,42 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept Android SDK licenses & install API 36
+      - name: Configure pre-installed Android SDK & accept licenses
         run: |
           set -e
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager --install "platforms;android-36" "platform-tools"
-          sdkmanager --install "build-tools;36.0.0" || true
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK at: ${SDK_DIR}"
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
+
+          SDKMANAGER=$(find "${SDK_DIR}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -z "$SDKMANAGER" ] && [ -x "${SDK_DIR}/tools/bin/sdkmanager" ]; then
+            SDKMANAGER="${SDK_DIR}/tools/bin/sdkmanager"
+          fi
+
+          if [ -n "$SDKMANAGER" ]; then
+            echo "Found sdkmanager at: ${SDKMANAGER}"
+            echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+            echo "${SDK_DIR}/platform-tools" >> "$GITHUB_PATH"
+
+            # Avoid SIGPIPE failure under bash pipefail when piping yes to sdkmanager
+            set +o pipefail
+            yes | "$SDKMANAGER" --sdk_root="${SDK_DIR}" --licenses >/dev/null 2>&1 || true
+            set -o pipefail
+
+            "$SDKMANAGER" --sdk_root="${SDK_DIR}" "platforms;android-36" "platform-tools" || true
+            "$SDKMANAGER" --sdk_root="${SDK_DIR}" "build-tools;36.0.0" || true
+          else
+            echo "Warning: sdkmanager not found; relying on pre-installed SDK and Gradle auto-download."
+          fi
 
       - name: Prepare signing keystore
         run: |
@@ -92,24 +111,25 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Fix Gradle wrapper permissions & line endings
-        run: |
-          set -e
-          if [ -f "gradlew" ]; then
-            sed -i 's/\r$//' gradlew
-            chmod +x gradlew
-          else
-            echo "gradlew missing, bootstrapping Gradle 9.3.1 wrapper"
-            gradle wrapper --gradle-version 9.3.1
-            chmod +x gradlew
-          fi
+      - name: Set up Gradle 9.3.1 & caching
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.3.1"
+          cache-provider: basic
 
-      - name: Set up Gradle caching
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Determine Gradle tasks
+      - name: Determine Gradle command & tasks
         id: tasks
         run: |
+          set -e
+          if [ -f "gradlew" ] && [ -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            sed -i 's/\r$//' gradlew
+            chmod +x gradlew
+            echo "gradle_cmd=./gradlew" >> "$GITHUB_OUTPUT"
+          else
+            echo "Wrapper incomplete or missing; using Gradle 9.3.1 provisioned by setup-gradle."
+            echo "gradle_cmd=gradle" >> "$GITHUB_OUTPUT"
+          fi
+
           BUILD_TYPE="${{ github.event.inputs.build_type || 'release' }}"
           if [ "$BUILD_TYPE" = "debug" ]; then
             echo "gradle_tasks=:app:assembleDebug" >> "$GITHUB_OUTPUT"
@@ -122,7 +142,7 @@ jobs:
 
       - name: Build APK with Gradle
         run: |
-          ./gradlew ${{ steps.tasks.outputs.gradle_tasks }} \
+          ${{ steps.tasks.outputs.gradle_cmd }} ${{ steps.tasks.outputs.gradle_tasks }} \
             --no-daemon \
             --stacktrace \
             -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
@@ -137,8 +157,8 @@ jobs:
         run: |
           set -e
           APK_PATH="app/build/outputs/apk/release/app-release.apk"
-          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          BUILD_TOOLS_DIR=$(find "${SDK_DIR}/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BUILD_TOOLS_DIR=$(find "${SDK_DIR}/build-tools" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)
 
           if [ ! -f "$APK_PATH" ]; then
             echo "Release APK not found at $APK_PATH"
@@ -193,7 +213,7 @@ jobs:
           ls -lh dist/
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: SunnahKids-APK-v${{ steps.package.outputs.version_name }}-b${{ github.run_number }}
           path: dist/
@@ -227,7 +247,6 @@ jobs:
             RELEASE_TITLE="SunnahKids Latest Build (v${VERSION_NAME} #${GITHUB_RUN_NUMBER})"
             NOTES="Latest automated APK built from branch \`${GITHUB_REF_NAME}\` at commit \`${SHORT_SHA}\`."
             if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-              # Remove older APK assets from the rolling latest release so only the newest APK remains
               OLD_ASSETS=$(gh release view "$TAG_NAME" --json assets --jq '.assets[].name' || true)
               for asset in $OLD_ASSETS; do
                 gh release delete-asset "$TAG_NAME" "$asset" -y || true
