@@ -18,10 +18,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -35,12 +34,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +49,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import com.nawawikids.app.R
 import com.nawawikids.app.model.AvatarChoice
 import com.nawawikids.app.ui.components.AssetImage
@@ -77,8 +78,9 @@ import com.nawawikids.app.ui.theme.StorybookColors
 import kotlinx.coroutines.launch
 
 /**
- * First-launch only interactive onboarding tour introducing the app's features
- * and letting the student optionally personalize their Hero profile before starting.
+ * First-launch interactive onboarding tour introducing «السنة النبوية للأطفال»
+ * (معجم الصغار، الأربعين النووية، التسميع، المسابقات، خطة الحفظ، والتلوين)
+ * and letting the student personalize their Hero profile before starting.
  */
 @Composable
 fun OnboardingScreen(
@@ -95,36 +97,40 @@ fun OnboardingScreen(
     var ageText by remember { mutableStateOf(initialAge?.toString() ?: "") }
     var avatarInput by remember { mutableStateOf(initialAvatar) }
 
-    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
+    val safeTop = max(safeInsets.calculateTopPadding(), 20.dp) + 8.dp
+    val safeBottom = max(safeInsets.calculateBottomPadding(), 12.dp) + 4.dp
 
     StorybookBackground {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = statusTop, bottom = navBottom),
+                .padding(top = safeTop, bottom = safeBottom),
             contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 620.dp)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Top Row: Step Label + Skip button
+                // Top Row: Brand Pill + Skip Button
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.9f),
-                        border = BorderStroke(1.5.dp, StorybookColors.GoldBorder)
+                        color = StorybookColors.SurfaceWhite.copy(alpha = 0.96f),
+                        border = BorderStroke(1.5.dp, StorybookColors.GoldBorder),
+                        shadowElevation = 2.dp
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -135,23 +141,28 @@ fun OnboardingScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "جولة سريعة في التطبيق",
+                                text = "السنة النبوية للأطفال",
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = StorybookColors.StoryNavy
                             )
                         }
                     }
 
-                    TextButton(
-                        onClick = onSkip,
-                        modifier = Modifier.testTag("onboarding_skip_button")
+                    Surface(
+                        shape = CircleShape,
+                        color = StorybookColors.TealSoft.copy(alpha = 0.92f),
+                        border = BorderStroke(1.5.dp, StorybookColors.TealMain.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .clickable(onClick = onSkip)
+                            .testTag("onboarding_skip_button")
                     ) {
                         Text(
                             text = "تخطّي",
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = StorybookColors.TealDark
+                            fontWeight = FontWeight.ExtraBold,
+                            color = StorybookColors.TealDark,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -225,8 +236,8 @@ fun OnboardingScreen(
                         if (pagerState.currentPage > 0) {
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
-                                color = Color.White,
-                                border = BorderStroke(2.dp, StorybookColors.GoldBorder),
+                                color = StorybookColors.SurfaceWhite,
+                                border = BorderStroke(2.dp, StorybookColors.SubtleBorder),
                                 modifier = Modifier
                                     .height(52.dp)
                                     .clickable {
@@ -272,10 +283,10 @@ fun OnboardingScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag(if (isLastPage) "onboarding_start_button" else "onboarding_next_button"),
-                            topColor = if (isLastPage) Color(0xFF34D399) else StorybookColors.GoldLight,
-                            bottomColor = if (isLastPage) Color(0xFF059669) else StorybookColors.GoldMain,
-                            borderColor = if (isLastPage) Color(0xFF047857) else StorybookColors.GoldDark,
-                            lipColor = if (isLastPage) Color(0xFF064E3B) else StorybookColors.GoldDeep,
+                            topColor = if (isLastPage) Color(0xFF2EE070) else Color(0xFFFFD84D),
+                            bottomColor = if (isLastPage) StorybookColors.EmeraldMain else StorybookColors.GoldMain,
+                            borderColor = if (isLastPage) StorybookColors.EmeraldDark else Color(0xFFE08E00),
+                            lipColor = if (isLastPage) Color(0xFF065F33) else Color(0xFF9E5A00),
                             contentPadding = PaddingValues(vertical = 13.dp)
                         ) {
                             AnimatedContent(targetState = isLastPage, label = "cta_text") { last ->
@@ -291,7 +302,7 @@ fun OnboardingScreen(
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Text(
-                                            text = "ابدأ رحلة الأربعين!",
+                                            text = "ابدأ رحلة السنة!",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color.White
@@ -301,12 +312,12 @@ fun OnboardingScreen(
                                             text = "التالي",
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = StorybookColors.StoryInk
+                                            color = Color(0xFF4A2500)
                                         )
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                             contentDescription = null,
-                                            tint = StorybookColors.StoryInk,
+                                            tint = Color(0xFF4A2500),
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -331,71 +342,176 @@ private fun WelcomeOnboardingSlide() {
         verticalArrangement = Arrangement.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = Color(0xFF8FD8F8),
+            shape = RoundedCornerShape(34.dp),
+            color = Color(0xFFD7EEFC),
             border = BorderStroke(4.dp, Color.White),
             shadowElevation = 10.dp,
-            modifier = Modifier.size(188.dp)
+            modifier = Modifier.size(180.dp)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_baraem_app_icon),
-                contentDescription = "أيقونة رحلة الأربعين النووية",
+                contentDescription = "أيقونة تطبيق السنة النبوية للأطفال",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(18.dp))
 
         Text(
-            text = "مرحباً بك في رحلة\nالأربعين النووية!",
+            text = "مرحباً بك في عالم\nالسنة النبوية للأطفال!",
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Black,
             color = StorybookColors.StoryNavy,
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
         Text(
-            text = "مغامرة ممتعة وتفاعلية لحفظ وفهم ٤٢ حديثاً نبوياً شريفاً مع عمر ومريم، مقسمة في ٤ محطات مصورة تناسب جميع الأعمار.",
+            text = "تطبيق جامع ومتدرّج لحفظ وفهم أحاديث النبي ﷺ بالصوت والصور والألعاب التفاعلية، مع رفيقيك عمر ومريم.",
             style = MaterialTheme.typography.bodyLarge,
             color = StorybookColors.StoryMuted,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 8.dp)
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
 
+        // Structured Sunnah Curriculum Path Card
         Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            color = StorybookColors.SurfaceWhite,
             border = BorderStroke(2.dp, StorybookColors.TealMain.copy(alpha = 0.4f)),
+            shadowElevation = 3.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
+            Column(
                 modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                AssetImage(
-                    assetPath = "img/book_guide.png",
-                    contentDescription = null,
-                    modifier = Modifier.size(54.dp)
-                )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "خريطة تقدم ذكية ومحفوظة دائماً",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = StorybookColors.TealDark
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(StorybookColors.TealSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MenuBook,
+                            contentDescription = null,
+                            tint = StorybookColors.TealDark,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "منهج السنة المتدرّج للأبطال",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Black,
+                            color = StorybookColors.StoryNavy
+                        )
+                        Text(
+                            text = "نبدأ بالأحاديث القصيرة ثم نرتقي خطوة بخطوة",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = StorybookColors.StoryMuted
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CurriculumStepChip(
+                        stepNumber = "١",
+                        title = "معجم الصغار",
+                        subtitle = "٢٨ حديثاً قصيراً",
+                        bg = StorybookColors.EmeraldSoft,
+                        accent = StorybookColors.EmeraldDark,
+                        modifier = Modifier.weight(1f)
                     )
-                    Text(
-                        text = "كل خطوة تنجزها تُحفظ تلقائياً مع نجومك ونقاطك ورتبتك لتكمل رحلتك في أي وقت.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = StorybookColors.StoryMuted
+                    CurriculumStepChip(
+                        stepNumber = "٢",
+                        title = "الأربعون النووية",
+                        subtitle = "٤٢ حديثاً جامعاً",
+                        bg = StorybookColors.TealSoft,
+                        accent = StorybookColors.TealDark,
+                        modifier = Modifier.weight(1f)
                     )
                 }
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = StorybookColors.GoldSoft.copy(alpha = 0.7f),
+                    border = BorderStroke(1.dp, StorybookColors.GoldBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "ومسارات قادمة: عمدة الأحكام • رياض الصالحين • جوامع الأخبار",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = StorybookColors.GoldDeep,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CurriculumStepChip(
+    stepNumber: String,
+    title: String,
+    subtitle: String,
+    bg: Color,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = bg,
+        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.35f)),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(accent),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stepNumber,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Black,
+                    color = Color.White
+                )
+            }
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black,
+                    color = StorybookColors.StoryNavy
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accent,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -430,13 +546,13 @@ private fun ListenAndUnderstandSlide() {
                     assetPath = "img/boy_guide.png",
                     contentDescription = "عمر",
                     modifier = Modifier
-                        .size(76.dp)
+                        .size(74.dp)
                         .clip(CircleShape)
                         .background(Color.White)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "الخطوة الأولى والثانية",
+                        text = "ادرس، استمع، وطبّق كل يوم",
                         style = MaterialTheme.typography.labelMedium,
                         color = StorybookColors.GoldLight,
                         fontWeight = FontWeight.Bold
@@ -451,24 +567,34 @@ private fun ListenAndUnderstandSlide() {
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
 
         OnboardingFeatureCard(
             icon = Icons.Rounded.Headphones,
             iconBg = StorybookColors.TealSoft,
             iconTint = StorybookColors.TealDark,
-            title = "استماع متزامن كلمة بكلمة",
-            description = "استمع لتلاوة الحديث واضحة ومشكّلة مع تلوين كل كلمة لحظة نطقها، واضغط على أي كلمة لسماع نطقها الصحيح وتكرارها."
+            title = "استماع متزامن كلمة بكلمة وواحة صوتية",
+            description = "استمع لتلاوة أحاديث معجم الصغار والأربعين النووية مع تلوين كل كلمة لحظة نطقها، أو شغّل واحة الاستماع المتواصل."
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         OnboardingFeatureCard(
             icon = Icons.Rounded.Lightbulb,
             iconBg = StorybookColors.GoldSoft,
             iconTint = StorybookColors.GoldDark,
-            title = "شرح مبسّط ومعاني الكلمات",
-            description = "تعرّف على معاني المفردات الصعبة، واقرأ شرحاً جميلاً للحديث مع دروس عملية نطبقها في حياتنا اليومية."
+            title = "بوسترات مصورة ومعاني الكلمات",
+            description = "لكل حديث بطاقة مصورة جميلة مع شرح مبسّط ومعاني المفردات وفوائد عملية سهلة الحفظ."
+        )
+
+        Spacer(Modifier.height(10.dp))
+
+        OnboardingFeatureCard(
+            icon = Icons.Rounded.CalendarMonth,
+            iconBg = StorybookColors.EmeraldSoft,
+            iconTint = StorybookColors.EmeraldDark,
+            title = "خطة «حفّظ ولدك حديثاً كل يوم»",
+            description = "٧ خطوات عملية يومية للوالدين والطفل: القراءة، التكرار، المراجعة غيباً، وتطبيق أخلاق الحديث."
         )
     }
 }
@@ -502,19 +628,19 @@ private fun VoiceTestAndGamesSlide() {
                     assetPath = "img/girl_guide.png",
                     contentDescription = "مريم",
                     modifier = Modifier
-                        .size(76.dp)
+                        .size(74.dp)
                         .clip(CircleShape)
                         .background(Color.White)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = "الخطوة الثالثة والرابعة",
+                        text = "سمّع، تسابق، ولوّن!",
                         style = MaterialTheme.typography.labelMedium,
                         color = StorybookColors.GoldLight,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "سمّع بصوتك والعب واجمع النجوم!",
+                        text = "تسميع ذكي، مسابقات، وشهادات باسمك!",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black,
                         color = Color.White
@@ -523,24 +649,24 @@ private fun VoiceTestAndGamesSlide() {
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
 
         OnboardingFeatureCard(
             icon = Icons.Rounded.Mic,
             iconBg = StorybookColors.VioletSoft,
             iconTint = StorybookColors.VioletDark,
-            title = "اختبار الحفظ الفوري بصوتك",
-            description = "اقرأ الحديث بصوتك لتظهر الكلمات واحدةً تلو الأخرى تلقائياً، وإذا أخطأت يكتشف التطبيق الخطأ فوراً ويساعدك على الإعادة."
+            title = "التسميع الفوري بصوتك",
+            description = "اقرأ الحديث غيباً بصوتك لتظهر الكلمات تلقائياً واحدة تلو الأخرى، ويساعدك التطبيق فوراً إذا نسيت كلمة."
         )
 
         Spacer(Modifier.height(10.dp))
 
         OnboardingFeatureCard(
-            icon = Icons.Rounded.Extension,
+            icon = Icons.Rounded.Palette,
             iconBg = StorybookColors.CoralSoft,
             iconTint = StorybookColors.CoralDark,
-            title = "ألعاب واختبارات ممتعة",
-            description = "ثبّت حفظك عبر اختبار الأبطال، ولعبة ترتيب كلمات الحديث، ولعبة توصيل المعاني."
+            title = "مسابقة «من سيربح مليون حسنة؟» والتلوين",
+            description = "تحدَّ نفسك بأكثر من ١٧٠ سؤالاً ممتعاً وألعاب ترتيب الكلمات، واستمتع بمرسم السنة للتلوين الحر."
         )
 
         Spacer(Modifier.height(10.dp))
@@ -549,8 +675,8 @@ private fun VoiceTestAndGamesSlide() {
             icon = Icons.Rounded.EmojiEvents,
             iconBg = StorybookColors.GoldSoft,
             iconTint = StorybookColors.GoldDark,
-            title = "شهادة تقدير باسمك",
-            description = "كلما أنجزت الأحاديث ارتفعت رتبتك، وعند إتمام الرحلة تحصل على شهادة إنجاز عربية فاخرة باسمك قابلة للمشاركة."
+            title = "شهادتا إتمام فاخرتان باسمك",
+            description = "اجمع النجوم والنقاط واحصل على شهادة معجم الصغار وشهادة الأربعين النووية باسمك جاهزة للمشاركة."
         )
     }
 }
@@ -581,7 +707,7 @@ private fun SetupHeroSlide(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "اختر رفيقك المفضل واكتب اسمك وعمرك (يمكنك التعديل لاحقاً في أي وقت).",
+            text = "اختر رفيقك المفضل واكتب اسمك وعمرك ليظهر في رحلتك وشهاداتك (يمكنك التعديل لاحقاً في أي وقت).",
             style = MaterialTheme.typography.bodyMedium,
             color = StorybookColors.StoryMuted,
             textAlign = TextAlign.Center
@@ -598,10 +724,10 @@ private fun SetupHeroSlide(
                 val selected = avatarInput == choice
                 Surface(
                     shape = RoundedCornerShape(22.dp),
-                    color = if (selected) StorybookColors.TealSoft else Color.White,
+                    color = if (selected) StorybookColors.TealSoft else StorybookColors.SurfaceWhite,
                     border = BorderStroke(
                         width = if (selected) 3.dp else 1.5.dp,
-                        color = if (selected) StorybookColors.TealMain else StorybookColors.GoldBorder
+                        color = if (selected) StorybookColors.TealMain else StorybookColors.SubtleBorder
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -654,8 +780,8 @@ private fun SetupHeroSlide(
 
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = Color.White,
-            border = BorderStroke(2.dp, StorybookColors.GoldBorder),
+            color = StorybookColors.SurfaceWhite,
+            border = BorderStroke(2.dp, StorybookColors.SubtleBorder),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -665,8 +791,8 @@ private fun SetupHeroSlide(
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = onNameChange,
-                    label = { Text("اسم البطل (يظهر في الرحلة والشهادة)") },
-                    placeholder = { Text("مثال: يوسف أو سارة") },
+                    label = { Text("اسم البطل (يظهر في الرحلة والشهادات)") },
+                    placeholder = { Text("مثال: أيمن أو سارة") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -713,8 +839,8 @@ private fun OnboardingFeatureCard(
 ) {
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = Color.White,
-        border = BorderStroke(1.5.dp, iconTint.copy(alpha = 0.25f)),
+        color = StorybookColors.SurfaceWhite,
+        border = BorderStroke(1.5.dp, iconTint.copy(alpha = 0.28f)),
         shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {

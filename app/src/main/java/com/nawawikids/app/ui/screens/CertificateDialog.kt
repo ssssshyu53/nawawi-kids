@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Explore
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.nawawikids.app.model.SunnahBookIds
 import com.nawawikids.app.model.UserProgress
 import com.nawawikids.app.ui.components.CandyButton
 import com.nawawikids.app.ui.components.RibbonBadge
@@ -66,25 +70,33 @@ import kotlinx.coroutines.withContext
 @Composable
 fun CertificateDialog(
     progress: UserProgress,
-    totalHadiths: Int,
     onNameChange: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val recitedCount = progress.recitedIds.size
-    // Certificate strictly requires completing live recitation of ALL Hadiths —
-    // Free Browse Mode ("وضع التصفح الحر") NEVER bypasses this requirement.
+    var selectedBookId by remember(progress.activeBookId) {
+        mutableStateOf(progress.activeBookId)
+    }
+
+    val isMojam = selectedBookId == SunnahBookIds.MOJAM_SIGHAR
+    val totalHadiths = if (isMojam) 28 else 42
+    val bookProgress = progress.progressForBook(selectedBookId)
+    val recitedCount = bookProgress.recitedIds.size
+    val bookTitle = if (isMojam) "معجم الصغار" else "الأربعين النووية"
     val canIssue = recitedCount >= totalHadiths
     var renderedBitmap by remember { mutableStateOf<Bitmap?>(null) }
 
-    LaunchedEffect(progress.studentName, canIssue) {
-        if (canIssue) {
-            renderedBitmap = withContext(Dispatchers.IO) {
+    LaunchedEffect(progress.studentName, selectedBookId, canIssue) {
+        renderedBitmap = if (canIssue) {
+            withContext(Dispatchers.IO) {
                 CertificateRenderer.renderCertificateBitmap(
                     context = context,
-                    rawStudentName = progress.studentName
+                    rawStudentName = progress.studentName,
+                    bookId = selectedBookId
                 )
             }
+        } else {
+            null
         }
     }
 
@@ -110,7 +122,7 @@ fun CertificateDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    RibbonBadge(text = "شهادة بطل الأربعين النووية")
+                    RibbonBadge(text = "شهادات أبطال السنة")
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier.testTag("close_cert_dialog_button")
@@ -119,9 +131,38 @@ fun CertificateDialog(
                     }
                 }
 
+                // Dual-Book Certificate Switcher: معجم الصغار | الأربعون النووية
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CertificateBookPill(
+                        title = "معجم الصغار",
+                        countLabel = "${ArabicUtils.toArabicDigits(progress.mojamProgress.recitedIds.size)}/${ArabicUtils.toArabicDigits(28)}",
+                        unlocked = progress.mojamProgress.recitedIds.size >= 28,
+                        selected = isMojam,
+                        accent = StorybookColors.CoralMain,
+                        onClick = { selectedBookId = SunnahBookIds.MOJAM_SIGHAR },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("cert_tab_mojam")
+                    )
+                    CertificateBookPill(
+                        title = "الأربعون النووية",
+                        countLabel = "${ArabicUtils.toArabicDigits(progress.nawawiProgress.recitedIds.size)}/${ArabicUtils.toArabicDigits(42)}",
+                        unlocked = progress.nawawiProgress.recitedIds.size >= 42,
+                        selected = !isMojam,
+                        accent = StorybookColors.TealMain,
+                        onClick = { selectedBookId = SunnahBookIds.NAWAWI_40 },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("cert_tab_nawawi")
+                    )
+                }
+
                 if (!canIssue) {
                     val left = (totalHadiths - recitedCount).coerceAtLeast(0)
-                    val pct = if (totalHadiths > 0) (recitedCount.toFloat() / totalHadiths.toFloat()).coerceIn(0f, 1f) else 0f
+                    val pct = (recitedCount.toFloat() / totalHadiths.toFloat()).coerceIn(0f, 1f)
 
                     Box(
                         modifier = Modifier
@@ -140,16 +181,24 @@ fun CertificateDialog(
                     }
 
                     Text(
-                        text = "أتممت تسميع ${ArabicUtils.toArabicDigits(recitedCount)} من ${ArabicUtils.toArabicDigits(totalHadiths)} حديثاً",
+                        text = "شهادة إتمام $bookTitle",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Black,
                         color = StorybookColors.StoryNavy,
                         textAlign = TextAlign.Center
                     )
 
+                    Text(
+                        text = "أتممت تسميع ${ArabicUtils.toArabicDigits(recitedCount)} من ${ArabicUtils.toArabicDigits(totalHadiths)} حديثاً",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isMojam) StorybookColors.CoralDark else StorybookColors.TealDark,
+                        textAlign = TextAlign.Center
+                    )
+
                     LinearProgressIndicator(
                         progress = { pct },
-                        color = StorybookColors.TealMain,
+                        color = if (isMojam) StorybookColors.CoralMain else StorybookColors.TealMain,
                         trackColor = StorybookColors.GoldBorder.copy(alpha = 0.45f),
                         strokeCap = StrokeCap.Round,
                         modifier = Modifier
@@ -159,7 +208,7 @@ fun CertificateDialog(
                     )
 
                     Text(
-                        text = "بقي لك إتمام تسميع ${ArabicUtils.toArabicDigits(left)} حديثاً لتُفتح شهادتك الرسمية باسمك من منصة أبطال السنة!",
+                        text = "بقي لك إتمام تسميع ${ArabicUtils.toArabicDigits(left)} حديثاً لتُفتح شهادة $bookTitle الرسمية باسمك!",
                         style = MaterialTheme.typography.bodyMedium,
                         color = StorybookColors.StoryMuted,
                         textAlign = TextAlign.Center
@@ -184,7 +233,7 @@ fun CertificateDialog(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = "وضع التصفح الحر يفتح الأحاديث للاستعراض فقط، ولا يمكن إصدار الشهادة إلا بعد إتمام تسميع جميع الأحاديث الـ ${ArabicUtils.toArabicDigits(totalHadiths)}.",
+                                    text = "وضع التصفح الحر يفتح الأحاديث للاستعراض فقط، وتصدر الشهادة بعد إتمام تسميع جميع أحاديث $bookTitle.",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = StorybookColors.SkyDark
@@ -194,7 +243,7 @@ fun CertificateDialog(
                     }
                 } else {
                     Text(
-                        text = "اكتب اسم البطل كما تحب أن يظهر على الشهادة:",
+                        text = "اكتب اسم البطل كما تحب أن يظهر على شهادة $bookTitle:",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Black,
                         color = StorybookColors.SkyDark,
@@ -210,8 +259,8 @@ fun CertificateDialog(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = StorybookColors.TealMain,
                             unfocusedBorderColor = StorybookColors.GoldBorder,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White
+                            focusedContainerColor = StorybookColors.SurfaceWhite,
+                            unfocusedContainerColor = StorybookColors.SurfaceWhite
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -226,21 +275,22 @@ fun CertificateDialog(
                             contentScale = ContentScale.FillWidth,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .aspectRatio(CertificateRenderer.TEMPLATE_ASPECT_RATIO)
+                                .aspectRatio(CertificateRenderer.aspectRatioForBook(selectedBookId))
                                 .clip(RoundedCornerShape(18.dp))
                                 .border(3.dp, StorybookColors.GoldMain, RoundedCornerShape(18.dp))
                         )
 
                         CandyButton(
                             onClick = {
-                                val uri = CertificateRenderer.saveAndGetShareUri(context, bmp)
+                                val prefix = if (isMojam) "mojam_sighar_certificate" else "nawawi_40_certificate"
+                                val uri = CertificateRenderer.saveAndGetShareUri(context, bmp, prefix)
                                 if (uri != null) {
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "image/png"
                                         putExtra(Intent.EXTRA_STREAM, uri)
                                         putExtra(
                                             Intent.EXTRA_TEXT,
-                                            "شهادة إتمام الأربعين النووية — منصة أبطال السنة — ${progress.heroDisplayName}"
+                                            "شهادة إتمام $bookTitle — منصة أبطال السنة — ${progress.heroDisplayName}"
                                         )
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }
@@ -257,7 +307,7 @@ fun CertificateDialog(
                             contentPadding = PaddingValues(vertical = 13.dp)
                         ) {
                             Icon(Icons.Rounded.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                            Text("حفظ ومشاركة الشهادة", fontWeight = FontWeight.Black, color = Color.White)
+                            Text("حفظ ومشاركة شهادة $bookTitle", fontWeight = FontWeight.Black, color = Color.White)
                         }
                     } else {
                         Spacer(Modifier.height(24.dp))
@@ -270,6 +320,62 @@ fun CertificateDialog(
                         Text("نجهّز شهادتك الذهبية...", color = StorybookColors.GoldDeep)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CertificateBookPill(
+    title: String,
+    countLabel: String,
+    unlocked: Boolean,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) accent else StorybookColors.SurfaceWhite,
+        border = BorderStroke(2.dp, if (selected) accent else StorybookColors.SubtleBorder),
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = if (unlocked) Icons.Rounded.CheckCircle else Icons.Rounded.EmojiEvents,
+                    contentDescription = null,
+                    tint = if (selected) Color.White else accent,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Black,
+                    color = if (selected) Color.White else StorybookColors.StoryNavy
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = if (selected) Color.White.copy(alpha = 0.22f) else StorybookColors.SubtleSurface
+            ) {
+                Text(
+                    text = "تسميع $countLabel",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) Color.White else StorybookColors.StoryMuted,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
             }
         }
     }

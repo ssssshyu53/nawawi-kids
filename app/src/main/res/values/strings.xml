@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">الأربعون النووية للأطفال</string>
-    <string name="app_subtitle">العب، استمع، احفظ، واجمع النجوم الـ ٤٢ لتنال شهادتك!</string>
+    <string name="app_name">السنة النبوية للأطفال</string>
+    <string name="app_subtitle">معجم الصغار والأربعون النووية: استمع، افهم، احفظ، العب، واربح الشهادات!</string>
     <string name="hero_badge_age">أبطال من ٦ إلى ١٢ سنة</string>
     <string name="certificate_button">شهادة البطل</string>
     <string name="library_button">مكتبة السنة</string>

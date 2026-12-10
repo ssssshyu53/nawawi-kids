@@ -160,7 +160,7 @@ fun MemorizeTab(
                 modifier = Modifier
                     .weight(1f)
                     .testTag("mode_live_voice_button"),
-                topColor = if (isLive) Color(0xFFA78BFA) else Color.White,
+                topColor = if (isLive) Color(0xFFA974FF) else StorybookColors.SurfaceWhite,
                 bottomColor = if (isLive) StorybookColors.VioletMain else StorybookColors.VioletSoft,
                 borderColor = if (isLive) StorybookColors.VioletDark else StorybookColors.VioletBorder,
                 lipColor = if (isLive) StorybookColors.VioletDeep else StorybookColors.VioletMain,
@@ -182,29 +182,30 @@ fun MemorizeTab(
             }
 
             val isHide = stationState.memorizeMode == MemorizeMode.PROGRESSIVE_HIDE
+            val hideInk = if (isHide) Color(0xFF4A2500) else StorybookColors.GoldDeep
             CandyButton(
                 onClick = { onSelectMode(MemorizeMode.PROGRESSIVE_HIDE) },
                 modifier = Modifier
                     .weight(1f)
                     .testTag("mode_progressive_hide_button"),
-                topColor = if (isHide) Color(0xFFFDE047) else Color.White,
+                topColor = if (isHide) Color(0xFFFFD84D) else StorybookColors.SurfaceWhite,
                 bottomColor = if (isHide) StorybookColors.GoldMain else StorybookColors.GoldSoft,
                 borderColor = if (isHide) StorybookColors.GoldDark else StorybookColors.GoldBorder,
                 lipColor = if (isHide) StorybookColors.GoldDeep else StorybookColors.GoldMain,
-                contentColor = StorybookColors.GoldDeep,
+                contentColor = hideInk,
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 11.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Visibility,
                     contentDescription = null,
-                    tint = StorybookColors.GoldDeep,
+                    tint = hideInk,
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = "الإخفاء التدريجي والتسجيل",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Black,
-                    color = StorybookColors.GoldDeep
+                    color = hideInk
                 )
             }
         }
@@ -274,8 +275,8 @@ fun MemorizeTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("goto_quiz_button"),
-            topColor = Color(0xFFFB7185),
-            bottomColor = Color(0xFFE11D48),
+            topColor = Color(0xFFFF6B8A),
+            bottomColor = StorybookColors.CoralMain,
             borderColor = StorybookColors.CoralDark,
             lipColor = StorybookColors.CoralDeep
         ) {
@@ -354,8 +355,8 @@ private fun LiveVoiceRecitationSection(
                     .clip(CircleShape)
                     .background(
                         Brush.verticalGradient(
-                            if (isListening) listOf(Color(0xFFFB7185), StorybookColors.CoralDark)
-                            else listOf(Color(0xFFA78BFA), StorybookColors.VioletDark)
+                            if (isListening) listOf(Color(0xFFFF6B8A), StorybookColors.CoralMain)
+                            else listOf(Color(0xFFA974FF), StorybookColors.VioletMain)
                         ),
                         CircleShape
                     )
@@ -666,7 +667,7 @@ private fun LiveVoiceRecitationSection(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
+                        .background(StorybookColors.SurfaceWhite)
                         .border(2.dp, StorybookColors.CoralMain, CircleShape)
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -790,7 +791,7 @@ private fun LiveVoiceRecitationSection(
     }
 
     // 4. Scalloped Cloud Word-by-Word Live Reveal Box!
-    CloudMatnCard {
+    CloudMatnCard(accentColor = StorybookColors.VioletMain) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

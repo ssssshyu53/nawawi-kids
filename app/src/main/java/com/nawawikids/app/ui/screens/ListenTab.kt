@@ -47,8 +47,11 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Replay5
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.ZoomIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -116,8 +119,8 @@ fun ListenTab(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // 1. Scalloped Cloud Word-by-Word Matn Card (opens immediately without scrolling past a giant player!)
-        CloudMatnCard {
+        // 1. Scalloped Cloud Word-by-Word Matn Card (radiates the active World Door color!)
+        CloudMatnCard(accentColor = chapter.main) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -139,7 +142,7 @@ fun ListenTab(
                         text = "نص الحديث — اضغط أي كلمة لسماعها",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Black,
-                        color = StorybookColors.GoldDark,
+                        color = chapter.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -150,7 +153,7 @@ fun ListenTab(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(StorybookColors.GoldSoft)
-                        .border(1.5.dp, Color(0xFFFCD34D), RoundedCornerShape(12.dp))
+                        .border(1.5.dp, StorybookColors.GoldBorder, RoundedCornerShape(12.dp))
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
@@ -236,22 +239,22 @@ fun ListenTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("goto_learn_button"),
-                topColor = if (StorybookColors.isDarkMode) Color(0xFFE6B44C) else Color(0xFFFDE047),
-                bottomColor = if (StorybookColors.isDarkMode) Color(0xFFC98C22) else StorybookColors.GoldMain,
-                borderColor = if (StorybookColors.isDarkMode) Color(0xFFE0A83B) else Color(0xFFD97706),
-                lipColor = Color(0xFF8C5A0B),
-                contentColor = Color(0xFF5C2C06)
+                topColor = if (StorybookColors.isDarkMode) Color(0xFFFFCA45) else Color(0xFFFFD84D),
+                bottomColor = if (StorybookColors.isDarkMode) Color(0xFFD99518) else StorybookColors.GoldMain,
+                borderColor = if (StorybookColors.isDarkMode) Color(0xFFE6A92E) else Color(0xFFE08E00),
+                lipColor = Color(0xFF9E5A00),
+                contentColor = Color(0xFF4A2500)
             ) {
                 Text(
                     text = "الخطوة ٢: هيا نفهم الحديث",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Black,
-                    color = Color(0xFF5C2C06)
+                    color = Color(0xFF4A2500)
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = null,
-                    tint = Color(0xFF5C2C06),
+                    tint = Color(0xFF4A2500),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -495,6 +498,9 @@ fun StickyHadithAudioBar(
     onForward5s: () -> Unit,
     onCycleSpeed: () -> Unit,
     onCycleLoop: () -> Unit,
+    onToggleRepeatParagraph: () -> Unit = {},
+    onPrevParagraph: () -> Unit = {},
+    onNextParagraph: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val speedShort = when {
@@ -657,13 +663,48 @@ fun StickyHadithAudioBar(
                                     .testTag("audio_loop_button")
                             )
                         }
+
+                        // Sentence-by-Sentence Practice Row (Prev / Repeat Sentence / Next)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DrawerActionPill(
+                                icon = Icons.Rounded.SkipPrevious,
+                                label = "الجملة السابقة",
+                                active = false,
+                                onClick = onPrevParagraph,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("audio_prev_paragraph_button")
+                            )
+                            DrawerActionPill(
+                                icon = Icons.Rounded.RepeatOne,
+                                label = if (audioState.repeatParagraphIndex != null) "إلغاء تكرار الجملة" else "تكرار الجملة",
+                                active = audioState.repeatParagraphIndex != null,
+                                onClick = onToggleRepeatParagraph,
+                                modifier = Modifier
+                                    .weight(1.25f)
+                                    .testTag("audio_repeat_paragraph_button")
+                            )
+                            DrawerActionPill(
+                                icon = Icons.Rounded.SkipNext,
+                                label = "الجملة التالية",
+                                active = false,
+                                onClick = onNextParagraph,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("audio_next_paragraph_button")
+                            )
+                        }
                     }
                 }
 
                 if (expanded) {
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = Color(0xFFF1E5CE)
+                        color = StorybookColors.SubtleBorder
                     )
                 }
 
@@ -766,6 +807,14 @@ fun StickyHadithAudioBar(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            } else if (audioState.repeatParagraphIndex != null) {
+                                Text(
+                                    text = "• تكرار جملة",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = StorybookColors.VioletDark,
+                                    maxLines = 1
+                                )
                             } else if (audioState.loopMode != 0) {
                                 Text(
                                     text = "• $loopShort",
@@ -809,10 +858,10 @@ fun StickyHadithAudioBar(
                             .minimumInteractiveComponentSize()
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (expanded) StorybookColors.TealSoft else Color(0xFFF6EFE2))
+                            .background(if (expanded) StorybookColors.TealSoft else StorybookColors.SubtleSurface)
                             .border(
                                 width = 1.dp,
-                                color = if (expanded) StorybookColors.TealBorder else StorybookColors.GoldBorder,
+                                color = if (expanded) StorybookColors.TealBorder else StorybookColors.SubtleBorder,
                                 shape = CircleShape
                             )
                             .clickable(onClick = onToggleExpanded)
@@ -874,6 +923,12 @@ private fun SleekAudioSeekBar(
             },
         contentAlignment = Alignment.Center
     ) {
+        val trackBgColor = StorybookColors.SubtleBorder
+        val tealMain = StorybookColors.TealMain
+        val goldMain = StorybookColors.GoldMain
+        val tealDark = StorybookColors.TealDark
+        val thumbRingColor = StorybookColors.SurfaceWhite
+
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -888,7 +943,7 @@ private fun SleekAudioSeekBar(
 
             // Track background
             drawRoundRect(
-                color = Color(0xFFEAE0CC),
+                color = trackBgColor,
                 topLeft = Offset(thumbRadius, trackY),
                 size = Size(usableWidth, trackHeight),
                 cornerRadius = corner
@@ -898,21 +953,21 @@ private fun SleekAudioSeekBar(
             if (filledW > 0f) {
                 drawRoundRect(
                     brush = Brush.horizontalGradient(
-                        listOf(StorybookColors.TealMain, StorybookColors.GoldMain)
+                        listOf(tealMain, goldMain)
                     ),
                     topLeft = Offset(thumbRadius, trackY),
                     size = Size(filledW, trackHeight),
                     cornerRadius = corner
                 )
             }
-            // Outer white ring + crisp teal thumb
+            // Outer ring + crisp teal thumb
             drawCircle(
-                color = Color.White,
+                color = thumbRingColor,
                 radius = thumbRadius + 2.dp.toPx(),
                 center = Offset(thumbX, size.height / 2f)
             )
             drawCircle(
-                color = StorybookColors.TealDark,
+                color = tealDark,
                 radius = thumbRadius,
                 center = Offset(thumbX, size.height / 2f)
             )

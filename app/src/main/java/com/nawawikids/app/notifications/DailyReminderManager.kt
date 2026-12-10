@@ -98,23 +98,28 @@ object ReminderMessageComposer {
         preferProgressMessage: Boolean = false
     ): ReminderMessage {
         val hero = progress.heroDisplayName
-        val total = hadiths.size.coerceAtLeast(42)
+        val total = hadiths.size.coerceAtLeast(1)
+        val activeBookTitle = if (progress.activeBookId == com.nawawikids.app.model.SunnahBookIds.MOJAM_SIGHAR) {
+            "معجم الصغار"
+        } else {
+            "الأربعين النووية"
+        }
         val memorizedCount = progress.recitedIds.size
         val completedCount = progress.completedIds.size
         val target = nextTargetHadith(progress, hadiths)
         val targetId = target?.id ?: progress.frontierId(total)
         val targetHeader = target?.header ?: "الحديث ${ArabicUtils.toArabicDigits(targetId)}"
-        val targetTitle = target?.title ?: "رحلة الأربعين النووية"
+        val targetTitle = target?.title ?: "رحلة السنة النبوية"
 
-        // All 42 Hadiths memorized — review & celebration reminders
+        // All hadiths in the active book memorized — review & celebration reminders
         if (memorizedCount >= total) {
             val reviewHadith = hadiths.getOrNull(daySeed % hadiths.size) ?: target
             val reviewId = reviewHadith?.id ?: 1
             val reviewHeader = reviewHadith?.header ?: "الحديث الأول"
             val reviewTitle = reviewHadith?.title ?: ""
             return ReminderMessage(
-                title = "ما شاء الله يا حافظ الأربعين $hero!",
-                body = "أتممت حفظ الأربعين النووية! راجع اليوم $reviewHeader ($reviewTitle) ليبقى نور السنة في قلبك.",
+                title = "ما شاء الله يا حافظ السنة $hero!",
+                body = "أتممت حفظ $activeBookTitle! راجع اليوم $reviewHeader ($reviewTitle) ليبقى نور السنة في قلبك.",
                 targetHadithId = reviewId,
                 badgeLabel = "مراجعة يومية"
             )
@@ -124,7 +129,7 @@ object ReminderMessageComposer {
         val progressMessage: ReminderMessage = when {
             memorizedCount == 0 && completedCount == 0 -> {
                 ReminderMessage(
-                    title = "رحلة الأربعين النووية بانتظارك يا $hero!",
+                    title = "رحلة $activeBookTitle بانتظارك يا $hero!",
                     body = "ابدأ اليوم بـ $targetHeader ($targetTitle) — استمع وافهم وسمّع لتكسب أول نجمة!",
                     targetHadithId = targetId,
                     badgeLabel = "بداية الرحلة"
@@ -203,10 +208,10 @@ object DailyReminderScheduler {
         if (existing != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "تذكيرات حفظ الأربعين النووية",
+            "تذكيرات حفظ السنة النبوية",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "تذكيرات يومية تشجيعية لإكمال حفظ ومراجعة أحاديث الأربعين النووية"
+            description = "تذكيرات يومية تشجيعية لإكمال حفظ ومراجعة أحاديث معجم الصغار والأربعين النووية"
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)

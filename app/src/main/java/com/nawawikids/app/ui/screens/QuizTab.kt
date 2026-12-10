@@ -207,9 +207,9 @@ private fun GameModePill(
     CandyButton(
         onClick = onClick,
         modifier = modifier,
-        topColor = if (active) activeColor else Color.White,
+        topColor = if (active) activeColor else StorybookColors.SurfaceWhite,
         bottomColor = if (active) activeDark else StorybookColors.CreamBg,
-        borderColor = if (active) activeDark else StorybookColors.GoldBorder,
+        borderColor = if (active) activeDark else StorybookColors.SubtleBorder,
         lipColor = if (active) activeDark else StorybookColors.GoldLip,
         contentColor = if (active) Color.White else StorybookColors.StoryNavy,
         cornerRadius = 15.dp,
@@ -252,9 +252,9 @@ private fun HeroQuizSection(
     val showBanner = isAlreadyDone || (totalQ > 0 && solvedCount >= totalQ)
     val letters = listOf("أ", "ب", "ج", "د")
     val cardThemes = listOf(
-        Color(0xFFF0F9FF) to Color(0xFF7DD3FC),
-        Color(0xFFFFFBEB) to Color(0xFFFCD34D),
-        Color(0xFFF5F3FF) to Color(0xFFC4B5FD)
+        StorybookColors.SkySoft to StorybookColors.SkyAccent.copy(alpha = 0.55f),
+        StorybookColors.GoldSoft to StorybookColors.GoldBorder,
+        StorybookColors.VioletSoft to StorybookColors.VioletBorder
     )
 
     ToyCard {
@@ -320,7 +320,7 @@ private fun HeroQuizSection(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = Color.White,
+                                color = StorybookColors.SurfaceWhite,
                                 border = BorderStroke(1.5.dp, StorybookColors.SkyAccent)
                             ) {
                                 Text(
@@ -363,7 +363,7 @@ private fun HeroQuizSection(
                                 val optBg = when {
                                     isRightPicked -> StorybookColors.EmeraldSoft
                                     isWrongPicked -> StorybookColors.CoralSoft
-                                    else -> Color.White
+                                    else -> StorybookColors.SurfaceWhite
                                 }
                                 val optBorder = when {
                                     isRightPicked -> StorybookColors.EmeraldDark
@@ -467,7 +467,7 @@ private fun HeroQuizSection(
                         .clip(RoundedCornerShape(24.dp))
                         .background(
                             Brush.horizontalGradient(
-                                listOf(StorybookColors.GoldLight, Color(0xFFECFDF5), StorybookColors.EmeraldSoft)
+                                listOf(StorybookColors.GoldSoft, StorybookColors.SurfaceWhite, StorybookColors.EmeraldSoft)
                             )
                         )
                         .border(3.dp, StorybookColors.EmeraldMain, RoundedCornerShape(24.dp))
@@ -507,8 +507,8 @@ private fun HeroQuizSection(
                         Text(
                             text = when {
                                 nextHadith != null -> "انفتحت المحطة التالية: ${nextHadith.header} «${nextHadith.title}»"
-                                allComplete -> "أتممت جميع الأحاديث الـ ٤٢! يمكنك الآن فتح صندوق الكنز وأخذ شهادتك."
-                                else -> "بعض المحطات السابقة بانتظارك على الخريطة لإكمال النجوم الـ ٤٢!"
+                                allComplete -> "أتممت جميع الأحاديث الـ ${ArabicUtils.toArabicDigits(total)}! يمكنك الآن فتح صندوق الكنز وأخذ شهادتك."
+                                else -> "بعض المحطات السابقة بانتظارك على الخريطة لإكمال النجوم الـ ${ArabicUtils.toArabicDigits(total)}!"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
@@ -523,10 +523,10 @@ private fun HeroQuizSection(
                             CandyButton(
                                 onClick = onBackToMap,
                                 modifier = Modifier.weight(1f),
-                                topColor = Color(0xFF38BDF8),
-                                bottomColor = Color(0xFF0284C7),
-                                borderColor = StorybookColors.SkyDark,
-                                lipColor = Color(0xFF075985),
+                                topColor = Color(0xFF33B5FF),
+                                bottomColor = Color(0xFF0084E8),
+                                borderColor = Color(0xFF0064B8),
+                                lipColor = Color(0xFF004C8C),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                             ) {
                                 Icon(Icons.Rounded.Map, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
@@ -539,10 +539,10 @@ private fun HeroQuizSection(
                                     modifier = Modifier
                                         .weight(1f)
                                         .testTag("unlock_next_station_button"),
-                                    topColor = Color(0xFF34D399),
-                                    bottomColor = Color(0xFF059669),
-                                    borderColor = Color(0xFF047857),
-                                    lipColor = Color(0xFF064E3B),
+                                    topColor = Color(0xFF2EE070),
+                                    bottomColor = StorybookColors.EmeraldMain,
+                                    borderColor = StorybookColors.EmeraldDark,
+                                    lipColor = Color(0xFF065F33),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
                                 ) {
                                     Text("المحطة التالية", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = Color.White)
@@ -552,8 +552,8 @@ private fun HeroQuizSection(
                                 CandyButton(
                                     onClick = onOpenCertificate,
                                     modifier = Modifier.weight(1f),
-                                    topColor = Color(0xFFFB7185),
-                                    bottomColor = Color(0xFFE11D48),
+                                    topColor = Color(0xFFFF6B8A),
+                                    bottomColor = StorybookColors.CoralMain,
                                     borderColor = StorybookColors.CoralDark,
                                     lipColor = StorybookColors.CoralDeep,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)

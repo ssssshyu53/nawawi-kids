@@ -109,6 +109,9 @@ fun StationScreen(
     onForward5s: () -> Unit,
     onCycleSpeed: () -> Unit,
     onCycleLoop: () -> Unit,
+    onToggleRepeatParagraph: () -> Unit = {},
+    onPrevParagraph: () -> Unit = {},
+    onNextParagraph: () -> Unit = {},
     onSelectFontSize: (FontSizeOption) -> Unit,
     onSelectMemorizeMode: (MemorizeMode) -> Unit,
     onStartLiveRecitation: () -> Unit,
@@ -174,17 +177,17 @@ fun StationScreen(
                     CandyButton(
                         onClick = onBackToMap,
                         modifier = Modifier.testTag("back_to_map_button"),
-                        topColor = Color(0xFF38BDF8),
-                        bottomColor = Color(0xFF0284C7),
-                        borderColor = Color(0xFF0369A1),
-                        lipColor = Color(0xFF075985),
+                        topColor = Color(0xFF33B5FF),
+                        bottomColor = Color(0xFF0084E8),
+                        borderColor = Color(0xFF0064B8),
+                        lipColor = Color(0xFF004C8C),
                         cornerRadius = 15.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Map,
                             contentDescription = "خريطة الرحلة",
-                            tint = Color(0xFFFEF08A),
+                            tint = Color(0xFFFFF59D),
                             modifier = Modifier.size(18.dp)
                         )
                         Text("الخريطة", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Black, color = Color.White)
@@ -193,14 +196,14 @@ fun StationScreen(
                     Surface(
                         shape = CircleShape,
                         color = chapter.bg,
-                        border = BorderStroke(1.5.dp, chapter.border)
+                        border = BorderStroke(1.5.dp, chapter.main.copy(alpha = 0.55f))
                     ) {
                         Text(
                             text = "${chapter.name} • ${ArabicUtils.toArabicDigits(hadith.id)}/${ArabicUtils.toArabicDigits(total)}",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Black,
                             color = chapter.ink,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                         )
                     }
 
@@ -210,7 +213,7 @@ fun StationScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(40.dp)
                                 .clip(RoundedCornerShape(13.dp))
                                 .background(if (progress.darkMode) StorybookColors.GoldSoft else StorybookColors.SkySoft)
                                 .border(
@@ -226,20 +229,20 @@ fun StationScreen(
                                 imageVector = if (progress.darkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                                 contentDescription = if (progress.darkMode) "التبديل للوضع النهاري" else "التبديل للوضع الليلي للقراءة",
                                 tint = if (progress.darkMode) StorybookColors.GoldMain else StorybookColors.StoryNavy,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                         CandyButton(
                             onClick = { onNavigateHadith(hadith.id - 1) },
                             enabled = canPrev,
                             modifier = Modifier.testTag("prev_hadith_button"),
-                            topColor = StorybookColors.GoldSoft,
-                            bottomColor = if (progress.darkMode) StorybookColors.GoldSoft else Color(0xFFFDE68A),
+                            topColor = if (progress.darkMode) StorybookColors.GoldSoft else Color(0xFFFFF0B8),
+                            bottomColor = if (progress.darkMode) StorybookColors.GoldSoft else Color(0xFFFFDF70),
                             borderColor = StorybookColors.GoldBorder,
                             lipColor = StorybookColors.GoldLip,
                             contentColor = StorybookColors.GoldDeep,
                             cornerRadius = 14.dp,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
+                            contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -252,13 +255,13 @@ fun StationScreen(
                             onClick = { onNavigateHadith(hadith.id + 1) },
                             enabled = canNext,
                             modifier = Modifier.testTag("next_hadith_button"),
-                            topColor = StorybookColors.TealSoft,
-                            bottomColor = if (progress.darkMode) StorybookColors.TealBorder else Color(0xFF99F6E4),
+                            topColor = if (progress.darkMode) StorybookColors.TealSoft else Color(0xFFB5F7EC),
+                            bottomColor = if (progress.darkMode) StorybookColors.TealBorder else Color(0xFF7BEAD9),
                             borderColor = StorybookColors.TealMain,
                             lipColor = StorybookColors.TealButtonBorder,
                             contentColor = StorybookColors.TealDark,
                             cornerRadius = 14.dp,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp)
+                            contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -287,15 +290,13 @@ fun StationScreen(
                         .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                // Compact Station Title + Companion Tip Banner
+                // Vibrant World-Colored Compact Station Hero Banner
                 CompactStationBanner(
                     hadith = hadith,
-                    heroName = progress.heroDisplayName,
-                    avatarAsset = progress.avatarChoice.assetPath,
+                    chapter = chapter,
                     isCompleted = isCompleted,
                     record = record,
                     isStarPulsing = audioState.isHeaderActive,
-                    activeTab = stationState.activeTab,
                     onOpenPoster = { showPosterModal = true }
                 )
 
@@ -391,7 +392,10 @@ fun StationScreen(
                         onRewind5s = onRewind5s,
                         onForward5s = onForward5s,
                         onCycleSpeed = onCycleSpeed,
-                        onCycleLoop = onCycleLoop
+                        onCycleLoop = onCycleLoop,
+                        onToggleRepeatParagraph = onToggleRepeatParagraph,
+                        onPrevParagraph = onPrevParagraph,
+                        onNextParagraph = onNextParagraph
                     )
                 }
             }
@@ -473,62 +477,119 @@ fun StationScreen(
 @Composable
 private fun CompactStationBanner(
     hadith: Hadith,
-    heroName: String,
-    avatarAsset: String,
+    chapter: com.nawawikids.app.model.ChapterVisual,
     isCompleted: Boolean,
     record: HadithProgressRecord,
     isStarPulsing: Boolean,
-    activeTab: StationTab,
     onOpenPoster: () -> Unit
 ) {
-    ToyCard(contentPadding = PaddingValues(14.dp)) {
+    val isDark = StorybookColors.isDarkMode
+    val bannerBrush = if (isDark) {
+        Brush.horizontalGradient(
+            listOf(chapter.bg, chapter.dark.copy(alpha = 0.55f))
+        )
+    } else {
+        Brush.horizontalGradient(
+            listOf(chapter.main, chapter.dark)
+        )
+    }
+    val titleColor = if (isDark) StorybookColors.StoryInk else Color.White
+    val pillBg = if (isDark) StorybookColors.SurfaceWhite.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.22f)
+    val pillTextColor = if (isDark) chapter.ink else Color.White
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(bannerBrush)
+            .border(
+                width = 2.dp,
+                color = if (isDark) chapter.border else Color.White.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(24.dp)
+            )
+    ) {
+        // Subtle glossy cartoon sky bubble accents
+        androidx.compose.foundation.Canvas(modifier = Modifier.matchParentSize()) {
+            drawCircle(
+                color = Color.White.copy(alpha = if (isDark) 0.06f else 0.14f),
+                radius = size.height * 0.65f,
+                center = androidx.compose.ui.geometry.Offset(size.width * 0.10f, size.height * 0.15f)
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = if (isDark) 0.04f else 0.10f),
+                radius = size.height * 0.5f,
+                center = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 0.88f)
+            )
+        }
+
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             GoldenStarMedallion(
                 number = hadith.id,
                 pulsing = isStarPulsing,
-                size = 64.dp
+                size = 58.dp
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RibbonBadge(text = hadith.header)
+                    Surface(
+                        shape = CircleShape,
+                        color = pillBg
+                    ) {
+                        Text(
+                            text = hadith.header,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Black,
+                            color = pillTextColor,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                        )
+                    }
                     if (isCompleted) {
                         Surface(
                             shape = CircleShape,
-                            color = StorybookColors.EmeraldSoft,
-                            border = BorderStroke(1.dp, StorybookColors.EmeraldBorder)
+                            color = if (isDark) StorybookColors.EmeraldSoft else Color(0xFF1CC85C)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = StorybookColors.EmeraldDark, modifier = Modifier.size(13.dp))
-                                Text("نجمة", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black, color = StorybookColors.EmeraldDark)
+                                Icon(
+                                    Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = if (isDark) StorybookColors.EmeraldDark else Color.White,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "نجمة",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Black,
+                                    color = if (isDark) StorybookColors.EmeraldDark else Color.White
+                                )
                             }
                         }
                     }
                     if (record.bestRecitationAccuracy > 0) {
                         Surface(
                             shape = CircleShape,
-                            color = StorybookColors.VioletSoft,
-                            border = BorderStroke(1.dp, StorybookColors.VioletBorder)
+                            color = if (isDark) StorybookColors.VioletSoft else Color(0xFFFFD54F)
                         ) {
                             Text(
                                 text = "تسميع ${ArabicUtils.toArabicDigits(record.bestRecitationAccuracy)}٪",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Black,
-                                color = StorybookColors.VioletDark,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                color = if (isDark) StorybookColors.VioletDark else Color(0xFF5C2C06),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
                     }
@@ -537,65 +598,47 @@ private fun CompactStationBanner(
                     text = hadith.title,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
-                    color = StorybookColors.StoryInk
+                    color = titleColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
             if (!hadith.poster.isNullOrBlank()) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(StorybookColors.GoldSoft)
-                        .border(1.5.dp, StorybookColors.GoldMain, RoundedCornerShape(14.dp))
+                        .size(54.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White)
+                        .border(2.dp, Color.White, RoundedCornerShape(16.dp))
                         .clickable(onClick = onOpenPoster)
                         .testTag("open_poster_button"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Image,
-                        contentDescription = "اللوحة المصورة",
-                        tint = StorybookColors.GoldDark,
-                        modifier = Modifier.size(22.dp)
+                    AssetImage(
+                        assetPath = hadith.poster,
+                        contentDescription = "اللوحة المصورة للحديث",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(3.dp)
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(StorybookColors.GoldMain),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Image,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(11.dp)
+                        )
+                    }
                 }
             }
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        val tipMsg = when (activeTab) {
-            StationTab.LISTEN -> "يا $heroName، اضغط على أي كلمة في السحابة لتسمع نطقها فوراً من القارئ!"
-            StationTab.LEARN -> "يا $heroName، تعرّف على معاني الكلمات الغريبة والدروس الجميلة في الحديث."
-            StationTab.MEMORIZE -> "يا $heroName، سمّع الحديث بصوتك لتظهر الكلمات واحدةً بواحدة، وسأصحح لك تلقائياً!"
-            StationTab.QUIZ -> "يا $heroName، أجب على الأسئلة والعب ترتيب الكلمات وتوصيل المعاني لتربح النجمة!"
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Brush.horizontalGradient(listOf(StorybookColors.GoldSoft, StorybookColors.SkySoft)))
-                .border(1.5.dp, StorybookColors.SkyLight, RoundedCornerShape(16.dp))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            AssetImage(
-                assetPath = avatarAsset,
-                contentDescription = "صديق الرحلة",
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(StorybookColors.SurfaceWhite)
-            )
-            Text(
-                text = tipMsg,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold,
-                color = StorybookColors.StoryNavy,
-                modifier = Modifier.weight(1f)
-            )
         }
     }
 }
@@ -609,8 +652,8 @@ private fun StationBottomStepDock(
 ) {
     Surface(
         color = StorybookColors.TopBarSurface,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, StorybookColors.GoldBorder),
+        shadowElevation = 12.dp,
+        border = BorderStroke(1.dp, StorybookColors.SubtleBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -618,7 +661,7 @@ private fun StationBottomStepDock(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             DockStepButton(
@@ -676,16 +719,21 @@ private fun DockStepButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bg = if (selected) activeColor else activeColor.copy(alpha = 0.10f)
     val contentCol = if (selected) Color.White else darkColor
 
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(16.dp))
-            .background(bg)
+            .background(
+                if (selected) {
+                    Brush.verticalGradient(listOf(activeColor, darkColor))
+                } else {
+                    Brush.verticalGradient(listOf(activeColor.copy(alpha = 0.11f), activeColor.copy(alpha = 0.06f)))
+                }
+            )
             .border(
-                width = if (selected) 2.dp else 1.dp,
+                width = if (selected) 1.5.dp else 1.dp,
                 color = if (selected) darkColor else activeColor.copy(alpha = 0.25f),
                 shape = RoundedCornerShape(16.dp)
             )
@@ -702,15 +750,15 @@ private fun DockStepButton(
                     imageVector = icon,
                     contentDescription = label,
                     tint = contentCol,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(21.dp)
                 )
                 if (done && !selected) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .size(11.dp)
+                            .size(12.dp)
                             .clip(CircleShape)
-                            .background(StorybookColors.EmeraldDark),
+                            .background(StorybookColors.EmeraldMain),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(

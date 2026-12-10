@@ -60,7 +60,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Playful storybook background gradient with subtle twinkling golden stars & dots.
+ * Bright, joyful storybook sky background with soft floating clouds & gentle twinkling stars
+ * (clean & airy so saturated world cards and buttons pop cleanly).
  */
 @Composable
 fun StorybookBackground(
@@ -73,8 +74,8 @@ fun StorybookBackground(
     val creamBg = StorybookColors.CreamBg
     val creamWarm = StorybookColors.CreamWarm
     val goldStar = StorybookColors.GoldMain
-    val tealDot = StorybookColors.TealMain
-    val coralDot = StorybookColors.CoralMain
+    val skyAccent = StorybookColors.SkyAccent
+    val violetDot = StorybookColors.VioletMain
 
     Box(
         modifier = modifier
@@ -83,29 +84,49 @@ fun StorybookBackground(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
                         0.0f to bgTop,
-                        0.20f to bgMidTop,
-                        0.55f to creamBg,
+                        0.26f to bgMidTop,
+                        0.68f to creamBg,
                         1.0f to creamWarm
                     )
                 )
             )
             .drawBehind {
-                val step = 110.dp.toPx()
-                val starColor = goldStar.copy(alpha = if (isDark) 0.16f else 0.09f)
-                val dotTeal = tealDot.copy(alpha = if (isDark) 0.14f else 0.09f)
-                val dotCoral = coralDot.copy(alpha = if (isDark) 0.10f else 0.08f)
-                var y = step * 0.4f
-                var row = 0
-                while (y < size.height) {
-                    var x = if (row % 2 == 0) step * 0.3f else step * 0.75f
-                    while (x < size.width) {
-                        drawCircle(color = starColor, radius = if (isDark) 2.8.dp.toPx() else 4.dp.toPx(), center = Offset(x, y))
-                        drawCircle(color = dotTeal, radius = 2.2.dp.toPx(), center = Offset(x + 36.dp.toPx(), y + 28.dp.toPx()))
-                        drawCircle(color = dotCoral, radius = 2.dp.toPx(), center = Offset(x - 28.dp.toPx(), y + 40.dp.toPx()))
-                        x += step
-                    }
-                    y += step
-                    row++
+                // Soft luminous atmospheric orbs/clouds in corners
+                val orbColor1 = if (isDark) skyAccent.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.65f)
+                val orbColor2 = if (isDark) violetDot.copy(alpha = 0.08f) else Color(0xFFFFF3C4).copy(alpha = 0.45f)
+                drawCircle(
+                    color = orbColor1,
+                    radius = size.width * 0.42f,
+                    center = Offset(size.width * 0.12f, size.height * 0.08f)
+                )
+                drawCircle(
+                    color = orbColor1,
+                    radius = size.width * 0.34f,
+                    center = Offset(size.width * 0.90f, size.height * 0.22f)
+                )
+                drawCircle(
+                    color = orbColor2,
+                    radius = size.width * 0.48f,
+                    center = Offset(size.width * 0.85f, size.height * 0.86f)
+                )
+
+                // Subtle starry sparkles (sparse & calm)
+                val sparkleColor = if (isDark) goldStar.copy(alpha = 0.24f) else goldStar.copy(alpha = 0.14f)
+                val positions = listOf(
+                    0.15f to 0.14f,
+                    0.82f to 0.10f,
+                    0.72f to 0.36f,
+                    0.18f to 0.52f,
+                    0.88f to 0.64f,
+                    0.26f to 0.82f
+                )
+                positions.forEachIndexed { idx, (fx, fy) ->
+                    val r = if (idx % 2 == 0) 3.5.dp.toPx() else 2.4.dp.toPx()
+                    drawCircle(
+                        color = sparkleColor,
+                        radius = r,
+                        center = Offset(size.width * fx, size.height * fy)
+                    )
                 }
             },
         content = content
@@ -113,31 +134,32 @@ fun StorybookBackground(
 }
 
 /**
- * Tactile 3D storybook card with crisp border and solid bottom lip shadow.
+ * Clean, glossy storybook card with crisp subtle border and soft 3D bottom lip.
  */
 @Composable
 fun ToyCard(
     modifier: Modifier = Modifier,
     containerColor: Color = StorybookColors.SurfaceWhite,
-    borderColor: Color = StorybookColors.GoldBorder,
-    lipColor: Color = StorybookColors.GoldLip,
+    borderColor: Color = StorybookColors.SubtleBorder,
+    lipColor: Color = StorybookColors.SubtleBorder,
     cornerRadius: Dp = 26.dp,
-    lipHeight: Dp = 6.dp,
+    lipHeight: Dp = 4.dp,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
+    val effectiveLip = if (StorybookColors.isDarkMode) StorybookColors.LockedLip else lipColor
     Box(
         modifier = modifier
-            .background(color = lipColor, shape = shape)
+            .background(color = effectiveLip, shape = shape)
             .padding(bottom = lipHeight)
     ) {
         Surface(
             modifier = Modifier,
             shape = shape,
             color = containerColor,
-            border = BorderStroke(2.5.dp, borderColor),
-            shadowElevation = 2.dp
+            border = BorderStroke(1.5.dp, borderColor),
+            shadowElevation = 3.dp
         ) {
             Column(
                 modifier = Modifier.padding(contentPadding),
@@ -148,20 +170,21 @@ fun ToyCard(
 }
 
 /**
- * Scalloped golden storybook parchment frame for displaying the Hadith Matn.
+ * Crisp, luminous storybook reading parchment card for the Hadith Matn.
  */
 @Composable
 fun CloudMatnCard(
     modifier: Modifier = Modifier,
+    accentColor: Color = StorybookColors.MatnBorder,
     contentPadding: PaddingValues = PaddingValues(18.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val outerShape = RoundedCornerShape(28.dp)
-    val dashColor = StorybookColors.GoldMain.copy(alpha = if (StorybookColors.isDarkMode) 0.28f else 0.35f)
+    val lip = if (StorybookColors.isDarkMode) StorybookColors.MatnLip else accentColor.copy(alpha = 0.55f)
     Box(
         modifier = modifier
-            .background(color = StorybookColors.MatnLip, shape = outerShape)
-            .padding(bottom = 7.dp)
+            .background(color = lip, shape = outerShape)
+            .padding(bottom = 5.dp)
     ) {
         Box(
             modifier = Modifier
@@ -171,18 +194,14 @@ fun CloudMatnCard(
                         listOf(StorybookColors.MatnTop, StorybookColors.MatnBottom)
                     )
                 )
-                .border(3.dp, StorybookColors.MatnBorder, outerShape)
+                .border(2.dp, accentColor, outerShape)
                 .drawBehind {
-                    val inset = 8.dp.toPx()
+                    // Subtle luminous top sheen strip
                     drawRoundRect(
-                        color = dashColor,
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - inset * 2, size.height - inset * 2),
-                        cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
-                        style = Stroke(
-                            width = 2.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
-                        )
+                        color = accentColor.copy(alpha = if (StorybookColors.isDarkMode) 0.14f else 0.12f),
+                        topLeft = Offset(18.dp.toPx(), 0f),
+                        size = Size(size.width - 36.dp.toPx(), 5.dp.toPx()),
+                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                     )
                 }
                 .padding(contentPadding)
@@ -193,7 +212,7 @@ fun CloudMatnCard(
 }
 
 /**
- * Tactile 3D candy button with minimum 48dp touch target, ripple feedback, and bottom lip depth.
+ * Glossy 3D candy button with minimum 48dp touch target, soft highlight sheen, ripple feedback, and tactile lip.
  */
 @Composable
 fun CandyButton(
@@ -205,8 +224,8 @@ fun CandyButton(
     borderColor: Color = StorybookColors.TealButtonBorder,
     lipColor: Color = StorybookColors.TealButtonBorder,
     contentColor: Color = Color.White,
-    cornerRadius: Dp = 18.dp,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
+    cornerRadius: Dp = 20.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     content: @Composable RowScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
@@ -225,7 +244,16 @@ fun CandyButton(
                 ),
                 shape = shape
             )
-            .border(2.dp, borderColor.copy(alpha = alpha), shape)
+            .drawBehind {
+                // Subtle glossy cartoon highlight on upper edge
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.22f * alpha),
+                    topLeft = Offset(10.dp.toPx(), 3.dp.toPx()),
+                    size = Size((size.width - 20.dp.toPx()).coerceAtLeast(0f), size.height * 0.30f),
+                    cornerRadius = CornerRadius(12.dp.toPx(), 12.dp.toPx())
+                )
+            }
+            .border(1.5.dp, borderColor.copy(alpha = alpha), shape)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
@@ -236,7 +264,7 @@ fun CandyButton(
         contentAlignment = Alignment.Center
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )

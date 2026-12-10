@@ -121,7 +121,7 @@ fun ProgressDashboardScreen(
 ) {
     val context = LocalContext.current
     val hadiths = dataset.hadiths
-    val total = hadiths.size.coerceAtLeast(42)
+    val total = hadiths.size.coerceAtLeast(1)
     val memorizedCount = progress.recitedIds.size
     val completedCount = progress.completedIds.size
     val frontierId = progress.frontierId(total)
@@ -206,10 +206,10 @@ fun ProgressDashboardScreen(
                     CandyButton(
                         onClick = onBack,
                         modifier = Modifier.testTag("dashboard_back_button"),
-                        topColor = Color(0xFF38BDF8),
-                        bottomColor = Color(0xFF0284C7),
-                        borderColor = StorybookColors.SkyDark,
-                        lipColor = Color(0xFF075985),
+                        topColor = Color(0xFF33B5FF),
+                        bottomColor = Color(0xFF0084E8),
+                        borderColor = Color(0xFF0064B8),
+                        lipColor = Color(0xFF004C8C),
                         cornerRadius = 15.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
                     ) {
@@ -237,7 +237,7 @@ fun ProgressDashboardScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "تقدّم ${progress.heroDisplayName} في حفظ الأربعين النووية",
+                            text = "تقدّم ${progress.heroDisplayName} في حفظ ${dataset.meta.title}",
                             style = MaterialTheme.typography.labelSmall,
                             color = StorybookColors.StoryMuted,
                             maxLines = 1,
@@ -829,12 +829,12 @@ private fun OverallMemorizationHeroCard(
 
     val isDark = StorybookColors.isDarkMode
     val heroGradient = if (isDark) {
-        listOf(Color(0xFF1D283A), Color(0xFF193238))
+        listOf(Color(0xFF1A284D), Color(0xFF133B4A))
     } else {
-        listOf(Color(0xFF1E3A5F), Color(0xFF0F766E))
+        listOf(Color(0xFF0095FF), Color(0xFF0077CC), Color(0xFF00BFA5))
     }
-    val heroLip = if (isDark) Color(0xFF0A1019) else Color(0xFF0E2A47)
-    val heroBorder = if (isDark) StorybookColors.TealBorder else Color(0xFF5EEAD4).copy(alpha = 0.45f)
+    val heroLip = if (isDark) Color(0xFF091021) else Color(0xFF005B9E)
+    val heroBorder = if (isDark) StorybookColors.TealBorder else Color.White.copy(alpha = 0.45f)
 
     Box(
         modifier = Modifier

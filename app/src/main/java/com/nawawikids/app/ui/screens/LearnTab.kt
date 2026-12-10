@@ -182,13 +182,13 @@ fun LearnTab(
                     }
                 }
 
-                // Editorial Meaning Body (Calm Cream Paper + Accent Bar)
+                // Editorial Meaning Body (Theme-Aware Cream Paper / Starry Card)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0xFFFFFDF7), Color(0xFFFFF8E7))
+                                listOf(StorybookColors.MatnTop, StorybookColors.MatnBottom)
                             )
                         )
                         .padding(18.dp)
@@ -338,7 +338,7 @@ fun LearnTab(
 
                                 Surface(
                                     shape = RoundedCornerShape(20.dp),
-                                    color = if (isHidden) Color(0xFFF8FAFC) else bg,
+                                    color = if (isHidden) StorybookColors.SubtleSurface else bg,
                                     border = BorderStroke(
                                         width = 1.5.dp,
                                         color = if (isHidden) StorybookColors.VioletBorder else accent.copy(alpha = 0.55f)
@@ -479,11 +479,11 @@ fun LearnTab(
                         hadith.lessons.forEachIndexed { idx, lesson ->
                             val checked = pledgedLessons.contains(idx)
                             val cardBg by animateColorAsState(
-                                targetValue = if (checked) StorybookColors.EmeraldSoft else Color(0xFFF8FAFC),
+                                targetValue = if (checked) StorybookColors.EmeraldSoft else StorybookColors.SubtleSurface,
                                 label = "lessonBg"
                             )
                             val cardBorder by animateColorAsState(
-                                targetValue = if (checked) StorybookColors.EmeraldMain else Color(0xFFE2E8F0),
+                                targetValue = if (checked) StorybookColors.EmeraldMain else StorybookColors.SubtleBorder,
                                 label = "lessonBorder"
                             )
 
@@ -587,7 +587,7 @@ fun LearnTab(
         if (hadith.authorNote.isNotEmpty()) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFFF5F3FF),
+                color = StorybookColors.VioletSoft,
                 border = BorderStroke(1.5.dp, StorybookColors.VioletBorder),
                 shadowElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth()
@@ -703,7 +703,7 @@ fun LearnTab(
                             color = StorybookColors.GoldDeep
                         )
                         Text(
-                            text = "من كتاب الأربعين النووية — اضغط لقراءة التخريج",
+                            text = "اضغط لقراءة مصدر الحديث وتخريجه الكامل",
                             style = MaterialTheme.typography.labelSmall,
                             color = StorybookColors.StoryMuted
                         )
@@ -741,7 +741,7 @@ fun LearnTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("goto_memorize_button"),
-            topColor = Color(0xFFA78BFA),
+            topColor = Color(0xFFA974FF),
             bottomColor = StorybookColors.VioletMain,
             borderColor = StorybookColors.VioletDark,
             lipColor = StorybookColors.VioletDeep

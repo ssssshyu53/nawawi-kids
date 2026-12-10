@@ -22,6 +22,29 @@ __pycache__/
 *.log
 error_log
 
+# Android & Gradle build outputs / caches
+.gradle/
+.kotlin/
+.idea/
+.cxx/
+.aistudio/
+.build-outputs/
+build/
+app/build/
+captures/
+local.properties
+*.iml
+*.hprof
+*.apk
+*.aab
+*.ap_
+*.dex
+debug.keystore
+*.jks
+# Keep wrapper jar and base64 debug keystore for GitHub Actions CI
+!gradle/wrapper/gradle-wrapper.jar
+!debug.keystore.base64
+
 # Archives / OS
 *.zip
 *.tar.gz
