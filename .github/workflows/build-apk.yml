@@ -287,6 +287,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Validate PHP & JS syntax
+        run: |
+          set -e
+          for f in web-php/*.php; do
+            php -l "$f"
+          done
+          for f in web-php/assets/js/*.js; do
+            node --check "$f"
+          done
+
       - name: Assemble standalone PHP package with all assets
         run: |
           set -e
